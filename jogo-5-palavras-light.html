@@ -1,0 +1,643 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Jogo das 5 Palavras - Tema Claro</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;800&family=Lato:wght@400;500;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Lato', sans-serif;
+            background: linear-gradient(135deg, #F5F5F5 0%, #FFFFFF 100%);
+            color: #2C2C2C;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        h1, h2, h3 {
+            font-family: 'Playfair Display', serif;
+            font-weight: 700;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 600px;
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border: 2px solid #E0E0E0;
+            border-radius: 16px;
+            padding: 40px 30px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.08);
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 40px;
+            padding-bottom: 30px;
+            border-bottom: 3px solid #2563EB;
+            background: linear-gradient(135deg, rgba(37, 99, 235, 0.05) 0%, rgba(37, 99, 235, 0.02) 100%);
+            border-radius: 12px;
+            padding: 30px;
+            margin: -40px -30px 40px -30px;
+        }
+
+        .header h1 {
+            font-size: 3rem;
+            color: #2563EB;
+            margin-bottom: 10px;
+            text-shadow: 0 2px 10px rgba(37, 99, 235, 0.1);
+        }
+
+        .header p {
+            color: #666666;
+            font-size: 0.95rem;
+        }
+
+        .message {
+            text-align: center;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 25px;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            display: none;
+        }
+
+        .message.show {
+            display: block;
+        }
+
+        .message.success {
+            background-color: rgba(34, 197, 94, 0.1);
+            border: 2px solid rgba(34, 197, 94, 0.3);
+            color: #16A34A;
+        }
+
+        .message.error {
+            background-color: rgba(239, 68, 68, 0.1);
+            border: 2px solid rgba(239, 68, 68, 0.3);
+            color: #DC2626;
+        }
+
+        .message.info {
+            background-color: rgba(59, 130, 246, 0.1);
+            border: 2px solid rgba(59, 130, 246, 0.3);
+            color: #2563EB;
+        }
+
+        .game-grid {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            margin-bottom: 30px;
+        }
+
+        .grid-row {
+            display: flex;
+            gap: 8px;
+            justify-content: center;
+        }
+
+        .game-cell {
+            width: 60px;
+            height: 60px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            font-weight: bold;
+            font-family: 'IBM Plex Mono', monospace;
+            background-color: #F3F4F6;
+            border: 2px solid #D1D5DB;
+            border-radius: 8px;
+            color: #2C2C2C;
+            transition: all 0.3s ease;
+        }
+
+        .game-cell.filled {
+            border-color: #2563EB;
+            background-color: #EFF6FF;
+            color: #2563EB;
+            font-weight: bold;
+        }
+
+        .game-cell.correct {
+            background-color: #86EFAC;
+            border-color: #22C55E;
+            color: #15803D;
+            box-shadow: 0 0 10px rgba(34, 197, 94, 0.3);
+            font-weight: bold;
+        }
+
+        .game-cell.present {
+            background-color: #FCD34D;
+            border-color: #FBBF24;
+            color: #92400E;
+            box-shadow: 0 0 10px rgba(251, 191, 36, 0.3);
+            font-weight: bold;
+        }
+
+        .game-cell.absent {
+            background-color: #E5E7EB;
+            border-color: #D1D5DB;
+            color: #9CA3AF;
+        }
+
+        .keyboard {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            margin-bottom: 30px;
+        }
+
+        .keyboard-row {
+            display: flex;
+            gap: 6px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        .key {
+            padding: 10px 12px;
+            background-color: #F3F4F6;
+            border: 2px solid #D1D5DB;
+            border-radius: 6px;
+            color: #2C2C2C;
+            font-family: 'Lato', sans-serif;
+            font-weight: 500;
+            font-size: 14px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            user-select: none;
+        }
+
+        .key:hover:not(:disabled) {
+            background-color: #E5E7EB;
+            border-color: #2563EB;
+            box-shadow: 0 0 8px rgba(37, 99, 235, 0.2);
+        }
+
+        .key:active:not(:disabled) {
+            transform: scale(0.95);
+        }
+
+        .key:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .key.correct {
+            background-color: #86EFAC;
+            border-color: #22C55E;
+            color: #15803D;
+            font-weight: bold;
+        }
+
+        .key.present {
+            background-color: #FCD34D;
+            border-color: #FBBF24;
+            color: #92400E;
+            font-weight: bold;
+        }
+
+        .key.absent {
+            background-color: #E5E7EB;
+            border-color: #D1D5DB;
+            color: #9CA3AF;
+        }
+
+        .buttons {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            flex-wrap: wrap;
+            margin-bottom: 30px;
+        }
+
+        .btn {
+            padding: 12px 30px;
+            border-radius: 8px;
+            font-weight: 600;
+            font-size: 16px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border: 2px solid #2563EB;
+            font-family: 'Lato', sans-serif;
+        }
+
+        .btn-primary {
+            background-color: #2563EB;
+            color: #FFFFFF;
+        }
+
+        .btn-primary:hover:not(:disabled) {
+            box-shadow: 0 0 15px rgba(37, 99, 235, 0.4);
+            transform: translateY(-2px);
+            background-color: #1D4ED8;
+        }
+
+        .btn-primary:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .btn-secondary {
+            background-color: transparent;
+            color: #2563EB;
+        }
+
+        .btn-secondary:hover {
+            background-color: rgba(37, 99, 235, 0.1);
+            box-shadow: 0 0 15px rgba(37, 99, 235, 0.3);
+        }
+
+        .stats {
+            display: flex;
+            justify-content: space-around;
+            padding-top: 20px;
+            border-top: 2px solid #E0E0E0;
+            text-align: center;
+        }
+
+        .stat {
+            flex: 1;
+        }
+
+        .stat-label {
+            color: #999999;
+            font-size: 0.9rem;
+            margin-bottom: 8px;
+        }
+
+        .stat-value {
+            font-size: 24px;
+            font-weight: bold;
+            color: #2563EB;
+        }
+
+        .footer {
+            text-align: center;
+            margin-top: 30px;
+            color: #999999;
+            font-size: 0.9rem;
+        }
+
+        @media (max-width: 480px) {
+            .container {
+                padding: 25px 20px;
+            }
+
+            .header h1 {
+                font-size: 2rem;
+            }
+
+            .game-cell {
+                width: 50px;
+                height: 50px;
+                font-size: 20px;
+            }
+
+            .key {
+                padding: 8px 10px;
+                font-size: 12px;
+            }
+        }
+
+        @keyframes fadeInOut {
+            0% { opacity: 0; }
+            20% { opacity: 1; }
+            80% { opacity: 1; }
+            100% { opacity: 0; }
+        }
+
+        .celebration {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            animation: fadeInOut 3s ease-in-out;
+            background: radial-gradient(circle, rgba(37, 99, 235, 0.2) 0%, transparent 70%);
+            z-index: 1000;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>Adivinhe a Palavra</h1>
+            <p>Descubra a palavra em até 6 tentativas</p>
+        </div>
+
+        <div id="message" class="message"></div>
+
+        <div id="gameGrid" class="game-grid"></div>
+
+        <div class="keyboard" id="keyboard"></div>
+
+        <div class="buttons">
+            <button class="btn btn-primary" id="submitBtn" onclick="submitGuess()">Tentar</button>
+            <button class="btn btn-secondary" onclick="resetGame()">Novo Jogo</button>
+        </div>
+
+        <div class="stats">
+            <div class="stat">
+                <div class="stat-label">Tentativas</div>
+                <div class="stat-value"><span id="attempts">0</span>/6</div>
+            </div>
+            <div class="stat">
+                <div class="stat-label">Status</div>
+                <div class="stat-value" id="status">Em jogo</div>
+            </div>
+        </div>
+
+        <div class="footer">
+            <p>Use o teclado ou clique nos botões para jogar</p>
+            <p>Pressione Enter ou clique em "Tentar" para confirmar</p>
+        </div>
+    </div>
+
+    <script>
+        const PALAVRAS = [
+            'PYTHON', 'JAVASCRIPT', 'REACT', 'TYPESCRIPT', 'TAILWIND',
+            'DESIGN', 'CODIGO', 'PROJETO', 'SISTEMA', 'DIGITAL',
+            'MUSICA', 'LIVROS', 'FILMES', 'GAMES', 'VIAGEM',
+            'COMIDA', 'BEBIDA', 'PIZZA', 'SUSHI', 'BOLO',
+            'CARRO', 'MOTO', 'BICICLETA', 'AVIAO', 'NAVIO',
+            'CASA', 'ESCOLA', 'TRABALHO', 'HOSPITAL', 'HOTEL',
+            'GATO', 'CACHORRO', 'PASSARO', 'PEIXE', 'COBRA',
+            'ARVORE', 'FLOR', 'PLANTA', 'FOLHA', 'RAIZ',
+            'AGUA', 'FOGO', 'TERRA', 'VENTO', 'NUVEM',
+            'NOITE', 'MANHA', 'TARDE', 'MADRUGADA', 'AMANHECER',
+            'AMOR', 'PAZ', 'ALEGRIA', 'TRISTEZA', 'RAIVA',
+            'AMIGO', 'FAMILIA', 'PESSOA', 'GENTE', 'POVO',
+            'BRANCO', 'PRETO', 'VERMELHO', 'AZUL', 'VERDE',
+            'GRANDE', 'PEQUENO', 'ALTO', 'BAIXO', 'LARGO',
+            'QUENTE', 'FRIO', 'MORNO', 'GELADO', 'ARDENTE',
+            'RAPIDO', 'LENTO', 'VELOZ', 'DEVAGAR', 'PRESSA',
+            'FELIZ', 'TRISTE', 'CALMO', 'NERVOSO', 'ANSIOSO',
+            'FORTE', 'FRACO', 'PODEROSO', 'FRAGIL', 'ROBUSTO',
+            'NOVO', 'VELHO', 'ANTIGO', 'MODERNO', 'CLASSICO',
+            'LIMPO', 'SUJO', 'PURO', 'IMPURO', 'IMACULADO',
+        ];
+
+        const WORD_LENGTH = 5;
+        const MAX_GUESSES = 6;
+
+        let gameState = {
+            word: '',
+            guesses: [],
+            currentGuess: '',
+            gameOver: false,
+            won: false,
+            letterStates: {}
+        };
+
+        function initializeGame() {
+            gameState = {
+                word: PALAVRAS[Math.floor(Math.random() * PALAVRAS.length)],
+                guesses: [],
+                currentGuess: '',
+                gameOver: false,
+                won: false,
+                letterStates: {}
+            };
+            renderGame();
+        }
+
+        function addLetter(letter) {
+            if (gameState.gameOver || gameState.currentGuess.length >= WORD_LENGTH) return;
+            gameState.currentGuess += letter.toUpperCase();
+            renderGame();
+        }
+
+        function removeLetter() {
+            if (gameState.gameOver || gameState.currentGuess.length === 0) return;
+            gameState.currentGuess = gameState.currentGuess.slice(0, -1);
+            renderGame();
+        }
+
+        function submitGuess() {
+            if (gameState.currentGuess.length !== WORD_LENGTH || gameState.gameOver) return;
+
+            const guess = gameState.currentGuess;
+            gameState.guesses.push(guess);
+
+            // Calcular estados das letras
+            const wordLetters = gameState.word.split('');
+            const guessLetters = guess.split('');
+            const states = Array(WORD_LENGTH).fill('absent');
+
+            // Primeiro passe: marcar corretas
+            for (let i = 0; i < WORD_LENGTH; i++) {
+                if (guessLetters[i] === wordLetters[i]) {
+                    states[i] = 'correct';
+                }
+            }
+
+            // Segundo passe: marcar presentes
+            const remainingLetters = wordLetters.filter((letter, index) => states[index] !== 'correct');
+            for (let i = 0; i < WORD_LENGTH; i++) {
+                if (states[i] === 'absent' && remainingLetters.includes(guessLetters[i])) {
+                    states[i] = 'present';
+                    remainingLetters.splice(remainingLetters.indexOf(guessLetters[i]), 1);
+                }
+            }
+
+            // Atualizar estados de letras
+            for (let i = 0; i < WORD_LENGTH; i++) {
+                const letter = guessLetters[i];
+                if (states[i] === 'correct') {
+                    gameState.letterStates[letter] = 'correct';
+                } else if (states[i] === 'present' && gameState.letterStates[letter] !== 'correct') {
+                    gameState.letterStates[letter] = 'present';
+                } else if (states[i] === 'absent' && !gameState.letterStates[letter]) {
+                    gameState.letterStates[letter] = 'absent';
+                }
+            }
+
+            // Verificar vitória
+            if (guess === gameState.word) {
+                gameState.won = true;
+                gameState.gameOver = true;
+                showCelebration();
+            } else if (gameState.guesses.length >= MAX_GUESSES) {
+                gameState.gameOver = true;
+            }
+
+            gameState.currentGuess = '';
+            renderGame();
+        }
+
+        function showCelebration() {
+            const celebration = document.createElement('div');
+            celebration.className = 'celebration';
+            document.body.appendChild(celebration);
+            setTimeout(() => celebration.remove(), 3000);
+        }
+
+        function resetGame() {
+            initializeGame();
+        }
+
+        function renderGame() {
+            renderGrid();
+            renderKeyboard();
+            renderMessage();
+            renderStats();
+        }
+
+        function renderGrid() {
+            const gridContainer = document.getElementById('gameGrid');
+            gridContainer.innerHTML = '';
+
+            for (let row = 0; row < MAX_GUESSES; row++) {
+                const rowDiv = document.createElement('div');
+                rowDiv.className = 'grid-row';
+
+                for (let col = 0; col < WORD_LENGTH; col++) {
+                    const cell = document.createElement('div');
+                    cell.className = 'game-cell';
+
+                    if (row < gameState.guesses.length) {
+                        const letter = gameState.guesses[row][col];
+                        cell.textContent = letter;
+
+                        // Determinar estado
+                        const wordLetters = gameState.word.split('');
+                        const guessLetters = gameState.guesses[row].split('');
+                        const states = Array(WORD_LENGTH).fill('absent');
+
+                        for (let i = 0; i < WORD_LENGTH; i++) {
+                            if (guessLetters[i] === wordLetters[i]) {
+                                states[i] = 'correct';
+                            }
+                        }
+
+                        const remainingLetters = wordLetters.filter((l, i) => states[i] !== 'correct');
+                        for (let i = 0; i < WORD_LENGTH; i++) {
+                            if (states[i] === 'absent' && remainingLetters.includes(guessLetters[i])) {
+                                states[i] = 'present';
+                                remainingLetters.splice(remainingLetters.indexOf(guessLetters[i]), 1);
+                            }
+                        }
+
+                        cell.classList.add(states[col]);
+                    } else if (row === gameState.guesses.length && col < gameState.currentGuess.length) {
+                        cell.textContent = gameState.currentGuess[col];
+                        cell.classList.add('filled');
+                    }
+
+                    rowDiv.appendChild(cell);
+                }
+
+                gridContainer.appendChild(rowDiv);
+            }
+        }
+
+        function renderKeyboard() {
+            const keyboardContainer = document.getElementById('keyboard');
+            keyboardContainer.innerHTML = '';
+
+            const rows = [
+                ['Q', 'W', 'E', 'R', 'T', 'Y', 'U', 'I', 'O', 'P'],
+                ['A', 'S', 'D', 'F', 'G', 'H', 'J', 'K', 'L'],
+                ['Z', 'X', 'C', 'V', 'B', 'N', 'M']
+            ];
+
+            rows.forEach((row, rowIndex) => {
+                const rowDiv = document.createElement('div');
+                rowDiv.className = 'keyboard-row';
+
+                if (rowIndex === 2) {
+                    const backspaceBtn = document.createElement('button');
+                    backspaceBtn.className = 'key';
+                    backspaceBtn.textContent = '← Voltar';
+                    backspaceBtn.onclick = removeLetter;
+                    backspaceBtn.disabled = gameState.gameOver;
+                    rowDiv.appendChild(backspaceBtn);
+                }
+
+                row.forEach(letter => {
+                    const btn = document.createElement('button');
+                    btn.className = 'key';
+                    btn.textContent = letter;
+                    btn.onclick = () => addLetter(letter);
+                    btn.disabled = gameState.gameOver;
+
+                    if (gameState.letterStates[letter]) {
+                        btn.classList.add(gameState.letterStates[letter]);
+                    }
+
+                    rowDiv.appendChild(btn);
+                });
+
+                if (rowIndex === 2) {
+                    const enterBtn = document.createElement('button');
+                    enterBtn.className = 'key';
+                    enterBtn.textContent = 'Enter ↵';
+                    enterBtn.onclick = submitGuess;
+                    enterBtn.disabled = gameState.gameOver;
+                    rowDiv.appendChild(enterBtn);
+                }
+
+                keyboardContainer.appendChild(rowDiv);
+            });
+        }
+
+        function renderMessage() {
+            const messageEl = document.getElementById('message');
+            messageEl.classList.remove('show', 'success', 'error', 'info');
+
+            if (gameState.won) {
+                messageEl.textContent = `🎉 Parabéns! Você acertou em ${gameState.guesses.length} tentativa${gameState.guesses.length > 1 ? 's' : ''}!`;
+                messageEl.classList.add('show', 'success');
+            } else if (gameState.gameOver) {
+                messageEl.textContent = `😔 Fim do jogo! A palavra era: ${gameState.word}`;
+                messageEl.classList.add('show', 'error');
+            } else if (gameState.guesses.length > 0) {
+                messageEl.textContent = `Tentativa ${gameState.guesses.length}/${MAX_GUESSES}`;
+                messageEl.classList.add('show', 'info');
+            }
+        }
+
+        function renderStats() {
+            document.getElementById('attempts').textContent = gameState.guesses.length;
+            const statusEl = document.getElementById('status');
+            if (gameState.won) {
+                statusEl.textContent = '✓ Venceu';
+            } else if (gameState.gameOver) {
+                statusEl.textContent = '✗ Perdeu';
+            } else {
+                statusEl.textContent = 'Em jogo';
+            }
+        }
+
+        // Suporte a teclado físico
+        document.addEventListener('keydown', (e) => {
+            if (/^[A-Za-z]$/.test(e.key)) {
+                addLetter(e.key);
+            } else if (e.key === 'Backspace') {
+                removeLetter();
+            } else if (e.key === 'Enter') {
+                submitGuess();
+            }
+        });
+
+        // Inicializar jogo
+        initializeGame();
+    </script>
+</body>
+</html>
